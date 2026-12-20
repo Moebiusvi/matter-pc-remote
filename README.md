@@ -51,8 +51,8 @@ Created on first start. One line per device:
 Name         | type   | when turned on    | when turned off
 MPC          | switch | play              | pause
 Episode up   | button | mpc next-file
-Intro        | button | mpc next-chapter
-Fullscreen   | switch | mpc fullscreen-on | mpc fullscreen-off
+Jump ahead   | button | key ctrl+right
+Notepad      | button | run notepad
 PC sound     | volume
 ```
 
