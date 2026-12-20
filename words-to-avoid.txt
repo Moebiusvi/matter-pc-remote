@@ -1,0 +1,54 @@
+WORDS TO AVOID IN DEVICE NAMES
+
+Some words make the assistant think you mean the speaker itself or one of its
+own commands, so it never contacts the PC. Google, Amazon and Apple publish no
+such list. This one comes from what happened in this project and from the
+sources at the bottom.
+
+This program is tested with Google Home only. Alexa and Apple Home also speak
+Matter, but they are not tested with it.
+
+
+ALL ASSISTANTS (their own media and speaker commands; not tested one by one)
+  play  pause  stop  resume  next  previous  skip  rewind  forward
+  volume  mute  media  music
+  The wake words: google, alexa, echo, siri
+  Names of your rooms, speakers, TVs and other devices
+  Names that sound alike, like "Lamp" and "Lamb"
+  Emoji and special characters
+
+GOOGLE HOME
+  next      Seen here: "turn on next episode" -> "nothing is playing"
+  media     Seen here: "turn off PC media" -> "could not find any PC"
+  tv, speaker, and any word that is in the name of your Google speaker or
+  Chromecast (Google's help says device names should not share words)
+
+ALEXA
+  music, spotify, pandora   Alexa starts its own music instead
+  on, off, stop, bed        Alexa command words
+  alexa, echo               Never name a device after the wake word
+
+APPLE HOME (SIRI)
+  siri
+  resume    Reported to start music instead of controlling the device
+  Apple gives no word list. It advises short, unique names, using rooms to
+  tell devices apart.
+
+
+NAMES THAT WORK WITH GOOGLE HERE
+  MPC, Episode up, Episode down, Fullscreen, PC sound (all reached the PC by voice)
+
+
+SOURCES
+  Google, naming speakers and Chromecasts:
+    https://support.google.com/googlenest/answer/7214982
+  Alexa, avoid "on", "off", "bed", "stop":
+    https://support.asairhome.com/hc/en-us/articles/360043005631
+  Alexa, "music", "Pandora", "Spotify" start Alexa's music:
+    https://support.myharmony.com/en-us/harmony-experience-with-amazon-alexa
+  Alexa, never name a device "Echo" or "Alexa":
+    https://linea.io/how-to-connect-smart-devices-to-alexa/
+  Apple, device names and Siri:
+    https://www.homekithelper.net/tips/device-names-siri-interactions
+  Apple, "resume the TV" starts music:
+    https://discussions.apple.com/thread/252131669

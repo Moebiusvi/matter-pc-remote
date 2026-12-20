@@ -21,6 +21,7 @@
 !/package.json
 !/package-lock.json
 !/devices.example.txt
+!/words-to-avoid.txt
 
 # 4. Source folders.
 !/assets/**/*.svg

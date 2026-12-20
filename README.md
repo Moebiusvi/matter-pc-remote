@@ -65,6 +65,7 @@ PC sound     | volume
   up in Google Home on their own.
 - Avoid media words in names (next, play, pause, stop, volume, media ...).
   Google takes them as speaker commands and answers "nothing is playing".
+  Full list, also for Alexa and Apple: [words-to-avoid.txt](words-to-avoid.txt).
 
 ## Commands
 

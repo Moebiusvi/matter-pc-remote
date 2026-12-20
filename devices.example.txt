@@ -57,6 +57,7 @@
 #     forward, volume, media. Google takes "turn on next episode" as a command for the speaker
 #     itself, answers "nothing is playing" and never contacts the PC. (Seen with "Next episode"
 #     and "PC media". The program warns about these words when it starts.)
+#     Full list, also for Alexa and Apple: words-to-avoid.txt
 #   - Short, distinct names that are easy to say work best. At most 32 characters.
 #   - Renaming a device = Google sees a new device. The old one usually disappears by itself;
 #     if it stays in the Google Home app, remove it there.
