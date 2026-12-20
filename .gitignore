@@ -1,0 +1,31 @@
+# WHITELIST. Everything is ignored, then only source files are let back in.
+# Keep it that way: do not turn this into a normal ignore list. Anything new
+# (pairing data, logs, your own devices.txt, built programs) then stays out of
+# git unless it is added here on purpose.
+
+# 1. Ignore everything.
+*
+
+# 2. Let git look inside folders (needed for the rules below to work).
+!*/
+
+# 3. Project files in the top folder only (the leading "/" means top folder,
+#    so README.md files inside node_modules stay ignored).
+#    Not listed, so they stay on this PC only: devices.txt (your own devices),
+#    MODLOG.md, MODLOG-template.md and docs/DESIGN.md (the build notes), AGENTS.md.
+!/.gitignore
+!/LICENSE
+!/README.md
+!/STATUS.md
+!/STATUS-handoff.md
+!/package.json
+!/package-lock.json
+!/devices.example.txt
+
+# 4. Source folders.
+!/assets/**/*.svg
+!/src/**/*.mjs
+!/src/**/*.ps1
+
+# 5. Never, even if a rule above matches: installed libraries.
+node_modules/

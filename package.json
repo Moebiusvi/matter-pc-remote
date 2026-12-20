@@ -1,0 +1,24 @@
+{
+  "name": "matter-pc-remote",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Control your Windows PC by voice with Google Home, for free: a Matter bridge whose devices pause and play media, skip, press keys or start programs.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "scripts": {
+    "start": "node src/index.mjs",
+    "background": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 start",
+    "stop": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 stop",
+    "status": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 status",
+    "autostart-on": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 autostart-on",
+    "autostart-off": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 autostart-off",
+    "reset-pairing": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 reset-pairing"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@matter/main": "0.18.2"
+  }
+}

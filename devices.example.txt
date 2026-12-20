@@ -1,0 +1,100 @@
+# DEVICES FILE: the devices this PC shows in Google Home, and what each one does.
+#
+# On first start this file is copied to devices.txt. Edit devices.txt, not this file.
+# After a change: npm run stop, then npm run background (or npm start).
+# Lines starting with # are notes and are ignored.
+#
+# One line per device:
+#
+#   Name in Google Home | type | action when turned on | action when turned off
+#
+# You then say: "Hey Google, turn on <name>" / "Hey Google, turn off <name>".
+#
+# ---------------------------------------------------------------------------------------------
+# TYPES
+#   button   Has one action (when turned on). Switches itself back off after 1.5 seconds,
+#            so you can say "turn on ..." again. Good for "next", "skip", "start something".
+#   switch   Stays on or off. Has an action for on, for off, or both. If you only want one of
+#            them, write - for the other:   Name | switch | - | pause
+#   volume   The Windows volume. No actions. "Set <name> to 30 percent", "turn up <name>",
+#            "turn off <name>" (mute), "turn on <name>" (unmute). Only one volume device.
+#
+# ACTIONS
+#   play                   Resume: MPC if it is open, otherwise the app in the Windows media
+#                          pop-up (Spotify, browsers and most players).
+#   pause                  Pause MPC and every app that is playing.
+#   media next             Next track / video in the app in the Windows media pop-up.
+#   media previous         Previous track / video in that app.
+#   key <keys>             Press keys as if you typed them, in the window that is in front.
+#                          Join keys with +. Examples: key f11   key ctrl+right   key alt+enter
+#                          Key names: a-z, 0-9, f1-f24, ctrl, shift, alt, win, space, enter,
+#                          tab, esc, backspace, delete, insert, home, end, pageup, pagedown,
+#                          left, right, up, down, plus, minus, comma, period,
+#                          media-play-pause, media-next, media-previous, media-stop,
+#                          volume-up, volume-down, volume-mute
+#   run <command>          Start a program or command, as if typed in a Command Prompt
+#                          (cmd). Examples: run notepad   run "C:\Tools\my script.bat"
+#                          A command cannot contain | (it separates the columns here). Put a
+#                          longer command in a .bat file and run that.
+#
+#   MPC only (MPC-BE or MPC-HC; MPC does not use the Windows media pop-up):
+#   mpc play               Play (MPC only, even if something else is playing).
+#   mpc pause              Pause (MPC only).
+#   mpc next-file          Next file in the playlist, or the next file in the folder.
+#   mpc previous-file      Previous file.
+#   mpc next-chapter       Next chapter. No chapters, or in the last one: MPC opens the next file.
+#   mpc previous-chapter   Start of this chapter (or the previous chapter if it just started).
+#   mpc fullscreen-on      Fullscreen on (does nothing if already fullscreen).
+#   mpc fullscreen-off     Fullscreen off.
+#   mpc <number>           Any MPC menu command by its number (from MPC's source file
+#                          resource.h, for example 830 = fullscreen toggle).
+#   A switch whose "on" action is mpc fullscreen-on follows MPC: if you change fullscreen by
+#   hand, Google Home shows it within 30 seconds.
+#
+# ---------------------------------------------------------------------------------------------
+# NAMES (this matters more than you would think)
+#   - Avoid media words in names: next, previous, skip, play, pause, stop, resume, rewind,
+#     forward, volume, media. Google takes "turn on next episode" as a command for the speaker
+#     itself, answers "nothing is playing" and never contacts the PC. (Seen with "Next episode"
+#     and "PC media". The program warns about these words when it starts.)
+#   - Short, distinct names that are easy to say work best. At most 32 characters.
+#   - Renaming a device = Google sees a new device. The old one usually disappears by itself;
+#     if it stays in the Google Home app, remove it there.
+#
+# SAFETY
+#   Anyone who can talk to your Google speaker (and everyone in your Google Home) can use these
+#   devices, including "run" commands. Do not add anything you would not want a guest to trigger.
+#
+# ---------------------------------------------------------------------------------------------
+# YOUR DEVICES. This starting set works with most players.
+
+Player       | switch | play         | pause
+Episode up   | button | media next
+Episode down | button | media previous
+PC sound     | volume
+
+# ---------------------------------------------------------------------------------------------
+# MORE EXAMPLES. Remove the # at the start of a line to use it. Each name may appear only once.
+#
+# For MPC (MPC-BE / MPC-HC). Use these instead of the Player / Episode lines above:
+# MPC          | switch | play              | pause
+# Episode up   | button | mpc next-file
+# Episode down | button | mpc previous-file
+# Intro        | button | mpc next-chapter
+# Fullscreen   | switch | mpc fullscreen-on | mpc fullscreen-off
+#
+# Fullscreen in a browser (F11 toggles, so a button):
+# Fullscreen   | button | key f11
+#
+# YouTube in the browser in front (j = back 10 seconds, l = forward 10 seconds):
+# Jump back    | button | key j
+# Jump ahead   | button | key l
+#
+# Start a program:
+# Notepad      | button | run notepad
+#
+# Lock the PC:
+# Lock screen  | button | run rundll32.exe user32.dll,LockWorkStation
+#
+# Shut down in 60 seconds; "turn off shutdown" cancels it:
+# Shutdown     | switch | run shutdown /s /t 60 | run shutdown /a
