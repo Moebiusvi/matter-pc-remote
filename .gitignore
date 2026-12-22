@@ -25,6 +25,7 @@
 
 # 4. Source folders.
 !/assets/**/*.svg
+!/assets/settings-page.png
 !/src/**/*.mjs
 !/src/**/*.html
 !/src/**/*.ps1

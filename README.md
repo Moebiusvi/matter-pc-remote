@@ -48,6 +48,8 @@ instead.
 `npm run settings` opens a page in your browser where you add, change, try and
 delete commands. Changes work right away. Only this PC can open the page.
 
+![The settings page: a list of commands with Try and Edit buttons](assets/settings-page.png)
+
 The commands are saved in `devices.txt`, which you can also edit by hand. One
 line per device:
 
