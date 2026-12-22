@@ -9,20 +9,6 @@ Free, with no extra account or subscription and no routines to make. The PC
 shows up in Google Home as a set of smart plugs, one per command, using the
 smart-home standard Matter. You choose the commands on a simple settings page.
 
-![The settings page: a list of commands with Try and Edit buttons](assets/settings-page.png)
-
-## Status
-
-Hobby project, tested on one PC (Windows 11, MPC-BE, one Google speaker).
-
-- **Works with Google:** pairing, play / pause MPC, next / previous file in
-  MPC, volume, background mode, changing commands on the settings page.
-- **Works on the PC, not confirmed with Google:** fullscreen, key presses,
-  starting programs, reset-pairing, scanning the QR code from the settings
-  page.
-- **Not tested:** mute, next chapter, `media next / previous`, the default
-  name "Player", autostart at a real log-in, Windows 10, MPC-HC.
-
 ## Setup
 
 You need Windows, [Node.js](https://nodejs.org) 22.13 or newer (free, runs this
