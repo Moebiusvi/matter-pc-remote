@@ -6,8 +6,10 @@
  *
  * Start it from the project folder with:   npm start            (in this window)
  *                                      or:   npm run background   (no window; see src/background.ps1)
- * If it is not paired yet, it prints a QR code to scan with the Google Home app (window only).
+ * If it is not paired yet, the window and the settings page show a QR code to scan with the
+ * Google Home app.
  * Only one copy runs at a time (see src/control.mjs).
+ * The settings page (npm run settings) is src/settings-server.mjs.
  * Setup and usage: README.md
  *
  * Optional environment variables (you normally need none of these):
@@ -24,9 +26,10 @@ import { CONTROL_PORT, claimControlPort, EXIT_ALREADY_RUNNING } from "./control.
 import { createControlsBridge } from "./controls-bridge.mjs";
 import { DevicesFileError, EXIT_BAD_DEVICES_FILE, loadDevices } from "./devices.mjs";
 import { startLogFile } from "./logfile.mjs";
+import { startSettingsServer } from "./settings-server.mjs";
 
 const inBackground = process.env.HOMEVOICEPC_BACKGROUND === "1";
-let server; // set below; used by stop()
+let bridge, server; // set below; used by stop()
 
 // Only one copy may run. Checked before anything else, so a second copy does not even touch the
 // log file of the running one.
@@ -43,6 +46,7 @@ async function stop() {
     log("Stop requested: shutting down cleanly.");
     setTimeout(() => process.exit(0), 10_000).unref(); // never hang on the way out
     try {
+        await bridge?.idle(); // let a change from the settings page finish first
         await server?.close();
     } catch (error) {
         log(`Problem while shutting down: ${error.message}`);
@@ -76,18 +80,20 @@ try {
 }
 
 const name = "PC controls";
-server = await createControlsBridge(loadSetup("controls"), devices);
+bridge = await createControlsBridge(loadSetup("controls"), devices);
+server = bridge.server;
 
 server.lifecycle.commissioned.on(() => log(`${name}: paired with Google Home.`));
 server.lifecycle.decommissioned.on(() =>
     log(`${name}: removed from Google Home. It can be paired again right away (QR code printed above).`),
 );
 await server.start();
-control.setReady(); // from now on "npm run status" says "running"
+control.setReady(await startSettingsServer(bridge)); // from now on "npm run status" says "running"
 
 log(`homevoicepc is running.${DRY_RUN ? " DRY RUN: media will not be touched." : ""}`);
 log(`Pairing data folder: ${DATA_DIR}`);
 log(`Log file: ${logFile}`);
+log("To see and change the commands in your browser: npm run settings");
 if (server.state.commissioning.commissioned) {
     log(`${name}: paired, waiting for commands.`);
 } else {

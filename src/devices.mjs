@@ -36,7 +36,7 @@ const MAX_NAME_LENGTH = 32;
  * Words Google may treat as a command for the speaker itself, so it never contacts the PC.
  * "Next episode" got "nothing is playing"; "PC media" got "could not find any PC".
  */
-const RISKY_WORDS = ["next", "previous", "skip", "play", "pause", "stop", "resume", "rewind", "forward", "volume", "media"];
+export const RISKY_WORDS = ["next", "previous", "skip", "play", "pause", "stop", "resume", "rewind", "forward", "volume", "media"];
 
 /** "mpc <name>" actions -> media.ps1 arguments. Command numbers are MPC's own (resource.h). */
 const MPC_ACTIONS = {
@@ -57,7 +57,7 @@ const MEDIA_ACTIONS = {
 };
 
 /** Key names for "key ..." actions -> Windows virtual-key codes. */
-const KEY_CODES = {
+export const KEY_CODES = {
     ctrl: 17, control: 17, shift: 16, alt: 18, win: 91, windows: 91,
     space: 32, enter: 13, return: 13, tab: 9, esc: 27, escape: 27, backspace: 8,
     delete: 46, del: 46, insert: 45, ins: 45, home: 36, end: 35,

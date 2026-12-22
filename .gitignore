@@ -26,6 +26,7 @@
 # 4. Source folders.
 !/assets/**/*.svg
 !/src/**/*.mjs
+!/src/**/*.html
 !/src/**/*.ps1
 
 # 5. Never, even if a rule above matches: installed libraries.

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<!-- The settings page. Served by src/settings-server.mjs; open it with: npm run settings -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC controls</title>
+<link rel="icon" href="data:,">
+<style nonce="__NONCE__">
+:root {
+    color-scheme: light dark;
+    --label: Bahnschrift, "Segoe UI", sans-serif;
+    --body: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+    --bg: #EEF2F0; --surface: #FFFFFF; --text: #17211E; --muted: #52605B; --border: #75837E; --line: #CBD5D1;
+    --accent: #0B5D4E; --on-accent: #FFFFFF; --warn: #7A4B00; --warn-bg: #FFF1D0; --danger: #A3261B;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #121A18; --surface: #1B2522; --text: #E6EDEA; --muted: #A3B1AC; --border: #74847E; --line: #33413C;
+        --accent: #6FD3B8; --on-accent: #0C1F1A; --warn: #F2C46B; --warn-bg: #33280F; --danger: #FF9A8C;
+    }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 var(--body); }
+main { max-width: 880px; margin: 0 auto; padding: 48px 24px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 24px; }
+h1 { font: 600 32px/1.2 var(--label); margin: 0; }
+h2 { font: 600 24px/1.2 var(--label); margin: 0 0 16px; overflow-wrap: anywhere; }
+#status { color: var(--muted); margin-right: auto; }
+#status::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--accent); }
+#status.off::before { background: none; border: 2px solid var(--danger); }
+button, input, select { font: inherit; color: inherit; min-height: 40px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface); }
+button { padding: 0 16px; cursor: pointer; white-space: nowrap; }
+button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.main:hover:not(:disabled) { color: var(--on-accent); text-decoration: underline; }
+button.danger { color: var(--danger); }
+button.danger:hover:not(:disabled) { color: var(--danger); border-color: var(--danger); }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input, select { width: 100%; padding: 0 12px; }
+ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.way { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px) 72px; gap: 16px; align-items: center; min-height: 40px; }
+.way + .way { margin-top: 8px; }
+.phrase { font: 20px/1.3 var(--label); overflow-wrap: anywhere; }
+.does { color: var(--muted); overflow-wrap: anywhere; }
+.note { background: var(--warn-bg); color: var(--warn); padding: 8px 12px; border-radius: 4px; margin: 8px 0 0; }
+main > .note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 16px; }
+.error { color: var(--danger); margin: 8px 0 0; }
+#message { min-height: 24px; margin: 16px 0; }
+#pairing { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; align-items: start; border-top: 1px solid var(--border); padding-top: 24px; }
+/* Always black on white, also in dark mode: phones read that best. */
+#qr { display: block; width: 240px; height: 240px; background: #fff; border-radius: 4px; }
+#pairing ol { margin: 0; padding-left: 24px; }
+#pairing li { display: list-item; border: 0; padding: 0 0 12px; }
+#code { font: 24px/1.3 var(--label); white-space: nowrap; }
+a { color: var(--accent); }
+footer { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+dialog { width: min(520px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text); }
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+label { display: block; margin: 16px 0 4px; font-weight: 600; }
+.hint { color: var(--muted); font-size: 14px; margin: 4px 0 0; overflow-wrap: anywhere; }
+.keys { display: flex; gap: 8px; }
+.buttons { display: flex; gap: 8px; margin-top: 24px; }
+.buttons .danger { margin-right: auto; }
+.buttons .first { margin-left: auto; }
+@media (max-width: 640px) {
+    #pairing { grid-template-columns: minmax(0, 1fr); }
+    .way { grid-template-columns: minmax(0, 1fr) 72px; }
+    .way .does { grid-column: 1; grid-row: 2; }
+}
+</style>
+</head>
+<body>
+<main>
+    <header>
+        <h1>PC controls</h1>
+        <span id="status" role="status">Connecting</span>
+        <button id="add" class="main" type="button" disabled>Add command</button>
+    </header>
+    <div id="notice" class="note" role="status" hidden>
+        <span id="noticeText"></span><button id="noticeButton" type="button"></button>
+    </div>
+    <section id="pairing" aria-labelledby="pairingTitle" hidden>
+        <svg id="qr" viewBox="0 0 29 29" shape-rendering="crispEdges" role="img" aria-label="QR code for pairing"><path fill="#000"/></svg>
+        <div>
+            <h2 id="pairingTitle">Connect to Google Home</h2>
+            <ol>
+                <li>First time only: on <a href="https://console.home.google.com/" target="_blank" rel="noreferrer">console.home.google.com</a>, with the same Google account, create a project and add a Matter integration. Vendor ID <strong>0xFFF1</strong>, Product ID <strong>0x8000</strong>.</li>
+                <li>In the Google Home app: + &gt; Device &gt; Matter-enabled device.</li>
+                <li>Scan this code and accept the “uncertified device” warning.</li>
+            </ol>
+            <p>No camera? Type <span id="code"></span></p>
+            <p class="hint">Your commands appear here when it is connected.</p>
+        </div>
+    </section>
+    <ul id="list" aria-label="Your commands"></ul>
+    <p id="message" role="status"></p>
+    <footer id="file"></footer>
+</main>
+
+<dialog id="dialog" aria-labelledby="title">
+    <form id="form" novalidate>
+        <h2 id="title">Add command</h2>
+        <label for="name">Name</label>
+        <input id="name" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="say risky rename">
+        <p id="say" class="hint"></p>
+        <p id="risky" class="note" hidden></p>
+        <p id="rename" class="note" hidden>Google will see this as a new device. Automations using the old name stop working.</p>
+
+        <div id="actions"></div>
+        <p id="error" class="error" role="alert"></p>
+
+        <div class="buttons" id="normalButtons">
+            <button id="remove" class="danger" type="button">Delete</button>
+            <button id="cancel" class="first" type="button">Cancel</button>
+            <button id="save" class="main" type="submit">Save</button>
+        </div>
+        <div id="confirm" hidden>
+            <p class="note" id="confirmText"></p>
+            <div class="buttons">
+                <button id="reallyRemove" class="danger" type="button">Yes, delete</button>
+                <button id="keep" class="first" type="button">Keep it</button>
+            </div>
+        </div>
+    </form>
+</dialog>
+
+<script nonce="__NONCE__">
+"use strict";
+const $ = id => document.getElementById(id);
+const key = location.hash.slice(1); // the secret key, see src/settings-server.mjs
+
+const GROUPS = [
+    ["Any player", [["play", "Play"], ["pause", "Pause"], ["media next", "Next"], ["media previous", "Previous"]]],
+    ["MPC", [
+        ["mpc play", "MPC: play"], ["mpc pause", "MPC: pause"],
+        ["mpc next-file", "MPC: next file"], ["mpc previous-file", "MPC: previous file"],
+        ["mpc next-chapter", "MPC: next chapter"], ["mpc previous-chapter", "MPC: previous chapter"],
+        ["mpc fullscreen-on", "MPC: fullscreen on"], ["mpc fullscreen-off", "MPC: fullscreen off"],
+        ["mpc", "MPC: command number"],
+    ]],
+    ["PC", [["key", "Press keys"], ["run", "Start a program"], ["volume", "Windows volume"]]],
+];
+/** Actions that need something typed as well. */
+const EXTRA = {
+    key: { label: "Keys", placeholder: "ctrl+right", hint: "Keys go to the window in front." },
+    run: { label: "Program or command", placeholder: "notepad", hint: "Anyone who can talk to your speaker can start this." },
+    mpc: { label: "MPC command number", placeholder: "830", hint: "From MPC's own list of commands." },
+};
+const LABELS = Object.fromEntries(GROUPS.flatMap(([, items]) => items));
+
+let state;
+let editing; // the device being changed, or undefined when adding
+let on, off; // the two action fields in the dialog
+let busy = false;
+let pairingTimer;
+let stopRecording; // set while keys are being recorded
+
+function make(tag, props = {}, ...children) {
+    const element = Object.assign(document.createElement(tag), props);
+    element.append(...children);
+    return element;
+}
+
+// ---------------------------------------------------------------------------
+// Talking to the program
+// ---------------------------------------------------------------------------
+
+async function call(path, body) {
+    let response, data;
+    try {
+        response = await fetch(path, {
+            method: body ? "POST" : "GET",
+            headers: { "X-Settings-Key": key, ...(body ? { "Content-Type": "application/json" } : {}) },
+            body: body && JSON.stringify(body),
+        });
+        data = await response.json();
+    } catch {
+        offline("Not running");
+        throw new Error("The program is not running. Close this page and type: npm run settings");
+    }
+    if (response.status === 401) {
+        offline("Page is out of date");
+        throw new Error("This page is out of date. Close it and type: npm run settings");
+    }
+    if (!response.ok) throw new Error(data.error);
+    return data;
+}
+
+function offline(text) {
+    $("status").textContent = text;
+    $("status").className = "off";
+}
+
+function tell(text, isError = false) {
+    $("message").textContent = text;
+    $("message").className = isError ? "error" : "";
+}
+
+// ---------------------------------------------------------------------------
+// The list
+// ---------------------------------------------------------------------------
+
+/** "mpc next-file" -> { kind: "mpc next-file" }, "key f11" -> { kind: "key", extra: "f11" } */
+function splitAction(text) {
+    if (!text) return { kind: "", extra: "" };
+    const plain = text.toLowerCase().replace(/\s+/g, " ");
+    if (LABELS[plain] && !EXTRA[plain]) return { kind: plain, extra: "" };
+    const first = plain.split(" ")[0];
+    return { kind: first === "keys" ? "key" : first, extra: text.slice(first.length).trim() };
+}
+
+function describe(text) {
+    const { kind, extra } = splitAction(text);
+    if (kind === "key") return `Press ${extra}`;
+    if (kind === "run") return `Start ${extra}`;
+    if (kind === "mpc") return `MPC command ${extra}`;
+    return LABELS[kind] ?? text;
+}
+
+function row(phrase, does, device, part) {
+    const cells = [
+        make("span", { className: "phrase", textContent: phrase }),
+        make("span", { className: "does", textContent: does }),
+    ];
+    if (part) {
+        const button = make("button", { type: "button", textContent: "Try" });
+        button.setAttribute("aria-label", `Try: ${phrase}`);
+        button.disabled = Boolean(state.changedByHand || state.fileProblem);
+        button.addEventListener("click", () => tryIt(device, part));
+        cells.push(button);
+    }
+    return make("div", { className: "way" }, ...cells);
+}
+
+function render() {
+    $("status").textContent = state.paired ? "Running, paired" : "Running, not paired yet";
+    $("status").className = "";
+    $("file").textContent = `Saved in ${state.file}`;
+    $("add").disabled = Boolean(state.fileProblem);
+    $("add").hidden = $("list").hidden = !state.paired;
+    $("pairing").hidden = state.paired;
+    if (!state.paired) renderPairing(state.pairing);
+
+    $("notice").hidden = !state.fileProblem && !state.changedByHand;
+    if (state.fileProblem) {
+        $("noticeText").textContent = `devices.txt has a mistake: ${state.fileProblem} Fix it in Notepad.`;
+        $("noticeButton").textContent = "Check again";
+    } else if (state.changedByHand) {
+        $("noticeText").textContent = "devices.txt was changed outside this page.";
+        $("noticeButton").textContent = "Use the changes";
+    }
+
+    $("list").replaceChildren(...state.devices.map(device => {
+        const rows = [];
+        if (device.type === "volume") rows.push(row(`set ${device.name} to 30 percent`, "Windows volume", device));
+        if (device.on) rows.push(row(`turn on ${device.name}`, describe(device.on), device, "on"));
+        if (device.off) rows.push(row(`turn off ${device.name}`, describe(device.off), device, "off"));
+        const edit = make("button", { type: "button", textContent: "Edit", disabled: Boolean(state.fileProblem) });
+        edit.dataset.id = device.id;
+        edit.setAttribute("aria-label", `Edit ${device.name}`);
+        edit.addEventListener("click", () => openDialog(device));
+        return make("li", {}, make("div", {}, ...rows), edit);
+    }));
+}
+
+/** Shows the QR code and looks every 3 seconds whether the pairing is done. */
+function renderPairing({ qr, code }) {
+    const squares = qr.flatMap((row, y) => [...row].map((dark, x) => (dark === "1" ? `M${x + 4} ${y + 4}h1v1h-1z` : "")));
+    $("qr").firstElementChild.setAttribute("d", squares.join("")); // 4 squares of white all around
+    $("code").textContent = `${code.slice(0, 4)}-${code.slice(4, 7)}-${code.slice(7)}`;
+    clearTimeout(pairingTimer);
+    pairingTimer = setTimeout(async () => {
+        await load();
+        if (state.paired) tell("Connected to Google Home.");
+    }, 3000);
+}
+
+async function tryIt(device, part) {
+    try {
+        const { delay } = await call("/api/try", { id: device.id, part });
+        tell(
+            delay
+                ? `Click the window you want. Pressing the keys in ${delay / 1000} seconds.`
+                : `Sent: ${describe(device[part])}.`,
+        );
+    } catch (error) {
+        tell(error.message, true);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The add / edit dialog
+// ---------------------------------------------------------------------------
+
+/** One "when I say turn on/off" choice: a list, plus a text field for the actions that need it. */
+function actionField(part, title, canBeVolume) {
+    const select = make("select", { id: `${part}Kind` });
+    select.append(make("option", { value: "", textContent: "Nothing" }));
+    for (const [group, items] of GROUPS) {
+        const options = items
+            .filter(([value]) => value !== "volume" || canBeVolume)
+            .map(([value, textContent]) => make("option", { value, textContent }));
+        select.append(make("optgroup", { label: group }, ...options));
+    }
+    const input = make("input", { id: `${part}Extra`, autocomplete: "off", spellcheck: false });
+    const inputLabel = make("label", { htmlFor: input.id });
+    const hint = make("p", { className: "hint", id: `${part}Hint` });
+    hint.setAttribute("role", "status");
+    input.setAttribute("aria-describedby", hint.id);
+    const record = make("button", { type: "button", textContent: "Record" });
+    record.addEventListener("click", () => recordKeys(record, input, hint));
+    const extra = make("div", {}, inputLabel, make("div", { className: "keys" }, input, record), hint);
+
+    const update = () => {
+        stopRecording?.();
+        const info = EXTRA[select.value];
+        extra.hidden = !info;
+        record.hidden = select.value !== "key";
+        if (info) {
+            inputLabel.textContent = info.label;
+            input.placeholder = info.placeholder;
+            hint.textContent = info.hint;
+        }
+    };
+    select.addEventListener("change", () => {
+        input.value = "";
+        update();
+        refreshDialog();
+    });
+    return {
+        select,
+        box: make("div", {}, make("label", { htmlFor: select.id, textContent: title }), select, extra),
+        set(text) {
+            const { kind, extra: rest } = splitAction(text);
+            select.value = kind;
+            input.value = rest;
+            update();
+        },
+        get: () => (EXTRA[select.value] ? `${select.value} ${input.value.trim()}`.trim() : select.value),
+    };
+}
+
+const isVolume = () => editing?.type === "volume" || on.select.value === "volume";
+
+function openDialog(device) {
+    editing = device;
+    on = actionField("on", "When I say \u201cturn on\u201d", !state.devices.some(d => d.type === "volume"));
+    off = actionField("off", "When I say \u201cturn off\u201d", false);
+    on.set(device?.on);
+    off.set(device?.off);
+    $("actions").replaceChildren(on.box, off.box);
+    $("actions").hidden = device?.type === "volume";
+    $("title").textContent = device ? `Edit ${device.name}` : "Add command";
+    $("name").value = device?.name ?? "";
+    $("error").textContent = "";
+    $("remove").hidden = !device;
+    setBusy(false);
+    askDelete(false);
+    refreshDialog();
+    $("dialog").showModal();
+    $("name").focus();
+}
+
+/** Updates the example sentence and the warnings. */
+function refreshDialog() {
+    off.box.hidden = isVolume();
+    const name = $("name").value.trim();
+    const spoken = name || "\u2026";
+    const lines = [];
+    if (isVolume()) {
+        lines.push(`set ${spoken} to 30 percent`);
+    } else {
+        if (on.select.value || !off.select.value) lines.push(`turn on ${spoken}`);
+        if (off.select.value) lines.push(`turn off ${spoken}`);
+    }
+    $("say").textContent = `You say: ${lines.map(line => `\u201cHey Google, ${line}\u201d`).join(" or ")}`;
+
+    const words = name.toLowerCase().split(/[^a-z0-9]+/);
+    const risky = state.riskyWords.filter(word => words.includes(word));
+    $("risky").hidden = risky.length === 0;
+    $("risky").textContent = `Google may think \u201c${risky.join(", ")}\u201d is for the speaker itself. Another name is safer.`;
+    $("rename").hidden = !editing || name.toLowerCase() === editing.name.toLowerCase();
+}
+
+function setBusy(value) {
+    busy = value;
+    for (const button of $("dialog").querySelectorAll("button")) button.disabled = value;
+    const isLast = state.devices.length === 1;
+    if (isLast) $("remove").disabled = true;
+    $("remove").title = isLast ? "Keep at least one command." : "";
+}
+
+async function change(path, body, message) {
+    if (busy) return;
+    $("error").textContent = "";
+    setBusy(true);
+    try {
+        state = await call(path, body);
+        setBusy(false);
+        render();
+        $("dialog").close();
+        tell(message);
+    } catch (error) {
+        setBusy(false);
+        askDelete(false);
+        $("error").textContent = error.message;
+    }
+}
+
+function askDelete(ask) {
+    $("confirm").hidden = !ask;
+    $("normalButtons").hidden = ask;
+    if (!ask) return;
+    $("confirmText").textContent = `Delete ${editing.name}? If it stays in Google Home, remove it there.`;
+    $("keep").focus();
+}
+
+/** Waits for one key combination and types it into the field. */
+function recordKeys(button, input, hint) {
+    if (stopRecording) return stopRecording();
+    const names = {}; // key number -> the first name for it in the program's own list
+    for (const [name, code] of Object.entries(state.keyCodes)) names[code] ??= name;
+
+    const stop = () => {
+        document.removeEventListener("keydown", onKey, true);
+        button.removeEventListener("blur", stop);
+        button.textContent = "Record";
+        hint.textContent = EXTRA.key.hint;
+        stopRecording = undefined;
+    };
+    const onKey = event => {
+        if (event.key === "Tab") return stop(); // Tab always moves on, so nobody gets stuck here
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === "Escape") return stop();
+        if (event.repeat || ["Control", "Shift", "Alt", "AltGraph", "Meta"].includes(event.key)) return;
+        const name = names[event.keyCode];
+        if (!name) {
+            hint.textContent = "That key is not supported. Try another one.";
+            return;
+        }
+        const held = [event.ctrlKey && "ctrl", event.shiftKey && "shift", event.altKey && "alt", event.metaKey && "win"];
+        input.value = [...held.filter(Boolean), name].join("+");
+        stop();
+    };
+    stopRecording = stop;
+    document.addEventListener("keydown", onKey, true);
+    button.addEventListener("blur", stop);
+    button.textContent = "Stop";
+    hint.textContent = "Press the keys now. Esc cancels. Some, like ctrl+w, must be typed.";
+}
+
+$("add").addEventListener("click", () => openDialog());
+$("name").addEventListener("input", refreshDialog);
+$("cancel").addEventListener("click", () => $("dialog").close());
+$("dialog").addEventListener("cancel", event => {
+    if (stopRecording || busy) event.preventDefault();
+});
+$("dialog").addEventListener("close", () => {
+    stopRecording?.();
+    // Back to the button that opened it.
+    const button = [...document.querySelectorAll("[data-id]")].find(b => b.dataset.id === editing?.id);
+    (button ?? $("add")).focus();
+});
+$("remove").addEventListener("click", () => askDelete(true));
+$("keep").addEventListener("click", () => {
+    askDelete(false);
+    $("remove").focus();
+});
+$("reallyRemove").addEventListener("click", () => change("/api/delete", { id: editing.id }, `Deleted ${editing.name}.`));
+$("form").addEventListener("submit", event => {
+    event.preventDefault();
+    const body = { id: editing?.id, name: $("name").value, volume: isVolume(), on: on.get(), off: off.get() };
+    change("/api/save", body, "Saved. New names show up in Google Home by themselves.");
+});
+$("noticeButton").addEventListener("click", () => load(state.fileProblem ? undefined : "/api/apply"));
+
+async function load(applyPath) {
+    try {
+        state = applyPath ? await call(applyPath, {}) : await call("/api/state");
+        render();
+    } catch (error) {
+        tell(error.message, true);
+    }
+}
+load();
+</script>
+</body>
+</html>

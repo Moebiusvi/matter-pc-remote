@@ -6,17 +6,18 @@ Control your Windows PC by voice with a Google speaker.
 "Hey Google, turn off player" pauses your video.
 
 Free, no cloud service, no routines to type. The PC shows up in Google Home as
-a Matter device with one plug per command, and you list the commands in a text
-file.
+a Matter device with one plug per command, and you choose the commands on a
+simple settings page.
 
 ## Status
 
 Hobby project, tested on one PC (Windows 11, MPC-BE, one Google speaker).
 
 - **Works with Google:** pairing, play / pause MPC, next / previous file in
-  MPC, volume.
+  MPC, volume, changing commands on the settings page.
 - **Works on the PC, not tried with Google:** fullscreen, key presses,
-  starting programs, background mode, reset-pairing.
+  starting programs, background mode, reset-pairing, scanning the QR code
+  from the settings page.
 - **Not tested:** mute, next chapter, `media next / previous`, the default
   name "Player", autostart at a real log-in, Windows 10, MPC-HC.
 
@@ -32,20 +33,23 @@ on the same network, and the Google Home app.
    [console.home.google.com](https://console.home.google.com/), with the same
    account as your Google Home app, create a project and add a Matter
    integration: Vendor ID **0xFFF1** (Test VID), Product ID **0x8000**.
-4. **Start:** `npm start`. A QR code appears. If the firewall asks, allow
-   Node.js on private networks.
+4. **Start:** `npm run settings`. A page with a QR code opens in your browser.
+   If the firewall asks, allow Node.js on private networks.
 5. **Pair:** Google Home app > + > Device > Matter-enabled device. Scan the QR
    code and accept the "uncertified device" warning.
 6. **Try:** "Hey Google, turn off player".
-7. **Run in the background and start with Windows:** Ctrl+C, then
-   `npm run autostart-on`.
+7. **Start with Windows:** `npm run autostart-on`
 
 If PowerShell blocks `npm` ("running scripts is disabled"), type `npm.cmd`
 instead.
 
-## Your commands: devices.txt
+## Your commands
 
-Created on first start. One line per device:
+`npm run settings` opens a page in your browser where you add, change, try and
+delete commands. Changes work right away. Only this PC can open the page.
+
+The commands are saved in `devices.txt`, which you can also edit by hand. One
+line per device:
 
 ```
 Name         | type   | when turned on    | when turned off
@@ -61,8 +65,8 @@ PC sound     | volume
 - **Actions:** `play`, `pause`, `media next`, `media previous`, `mpc ...`,
   `key ctrl+right`, `run notepad`. Full list in
   [devices.example.txt](devices.example.txt).
-- After editing: `npm run stop`, then `npm run background`. New devices show
-  up in Google Home on their own.
+- After editing by hand: `npm run stop`, then `npm run background`. New devices
+  show up in Google Home on their own.
 - Avoid media words in names (next, play, pause, stop, volume, media ...).
   Google takes them as speaker commands and answers "nothing is playing".
   Full list, also for Alexa and Apple: [words-to-avoid.txt](words-to-avoid.txt).
@@ -71,11 +75,12 @@ PC sound     | volume
 
 | Command | What it does |
 |---|---|
-| `npm start` | Run in a window (shows the QR code) |
+| `npm run settings` | Open the settings page (shows the QR code until paired) |
+| `npm start` | Run in a window (also shows the QR code) |
 | `npm run background` | Run without a window |
 | `npm run stop` / `npm run status` | Stop it / check it |
 | `npm run autostart-on` / `autostart-off` | Start at Windows log-in, or stop doing that |
-| `npm run reset-pairing` | Forget the pairing; the next `npm start` shows a new QR code |
+| `npm run reset-pairing` | Forget the pairing; the settings page then shows a new QR code |
 
 ## Troubleshooting
 

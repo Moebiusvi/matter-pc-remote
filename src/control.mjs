@@ -4,8 +4,9 @@
  *
  *   1. Only one copy of homevoicepc may run. The running copy holds the port; a second copy
  *      cannot get it and quits (index.mjs does that, before touching the log file).
- *   2. It takes short text commands, used by src/background.ps1 (npm run stop / status):
+ *   2. It takes short text commands, used by src/background.ps1 (npm run stop / status / settings):
  *        "status"  -> "starting", or once fully started "running in the background" / "running in a window"
+ *        "settings" -> the address of the settings page (see src/settings-server.mjs)
  *        "stop"    -> clean shutdown, so the pairing data is never cut off halfway through saving
  *
  * Port: 5539 (one below the base port; HOMEVOICEPC_PORT moves it along for test copies).
@@ -21,13 +22,14 @@ export const EXIT_ALREADY_RUNNING = 3;
 
 /**
  * Claims the control port. Returns undefined if another copy already holds it, otherwise
- * { setReady() }: call it once fully started (until then "status" answers "starting").
+ * { setReady(settingsUrl) }: call it once fully started (until then "status" answers "starting").
  * onStop is called (once) when "stop" arrives.
  */
 export function claimControlPort(onStop) {
     const where = process.env.HOMEVOICEPC_BACKGROUND === "1" ? "in the background" : "in a window";
     let stopping = false;
     let ready = false;
+    let settingsUrl;
 
     const server = createServer(socket => {
         socket.setEncoding("utf8");
@@ -37,6 +39,8 @@ export function claimControlPort(onStop) {
             const command = text.trim().toLowerCase();
             if (command === "status") {
                 socket.end(ready ? `running ${where} (process ${process.pid})\n` : `starting (process ${process.pid})\n`);
+            } else if (command === "settings") {
+                socket.end(`${settingsUrl ?? "no settings page"}\n`);
             } else if (command === "stop") {
                 socket.end("stopping\n");
                 if (!stopping) {
@@ -44,7 +48,7 @@ export function claimControlPort(onStop) {
                     onStop();
                 }
             } else {
-                socket.end("unknown command (use status or stop)\n");
+                socket.end("unknown command (use status, settings or stop)\n");
             }
         });
     });
@@ -54,7 +58,12 @@ export function claimControlPort(onStop) {
         // exclusive: true keeps a second copy from sharing the port.
         server.listen({ port: CONTROL_PORT, host: "127.0.0.1", exclusive: true }, () => {
             server.unref(); // the port alone should not keep the program alive
-            resolve({ setReady: () => (ready = true) });
+            resolve({
+                setReady: url => {
+                    settingsUrl = url;
+                    ready = true;
+                },
+            });
         });
     });
 }

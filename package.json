@@ -11,6 +11,7 @@
     "background": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 start",
     "stop": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 stop",
     "status": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 status",
+    "settings": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 settings",
     "autostart-on": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 autostart-on",
     "autostart-off": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 autostart-off",
     "reset-pairing": "powershell -NoProfile -ExecutionPolicy Bypass -File src/background.ps1 reset-pairing"

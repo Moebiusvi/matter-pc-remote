@@ -40,7 +40,7 @@ const percentToLevel = percent => Math.min(254, Math.max(1, Math.round((percent 
 /** What we last saw (or set) in Windows. Used to avoid sending Windows the value it already has. */
 const windows = { volume: undefined, muted: undefined };
 
-/** The button and switch devices from the devices file, by id. Filled in createControlsBridge. */
+/** The button and switch devices from the devices file, by id. Filled in applyDevices. */
 const onOffDevices = new Map();
 
 // ---------------------------------------------------------------------------
@@ -111,9 +111,10 @@ async function readWindowsState() {
 }
 
 /** Updates the devices in Google Home to match Windows. Does not send anything back to Windows. */
-async function syncFromWindows(volume, fullscreenSwitches) {
+async function syncFromWindows(toSync) {
     const state = await readWindowsState();
     if (state === undefined) return;
+    const { volume, fullscreenSwitches } = toSync(); // looked up now: the devices may just have changed
 
     if (volume && typeof state.volume === "number" && typeof state.muted === "boolean") {
         // Remember first, so the change handlers see "Windows already has this" and do nothing.
@@ -193,7 +194,11 @@ async function addVolumeDevice(aggregator, device, setup) {
     return volume;
 }
 
-export async function createControlsBridge(setup, devices) {
+/**
+ * Builds the bridge with these devices. Returns { server, devices(), apply(devices), idle(),
+ * run(action), paired(), pairingCodes() }; apply changes the devices while running (used by the settings page).
+ */
+export async function createControlsBridge(setup, firstDevices) {
     const server = await ServerNode.create({
         id: "homevoicepc-controls",
         network: { port: PORT },
@@ -224,29 +229,74 @@ export async function createControlsBridge(setup, devices) {
     const aggregator = new Endpoint(AggregatorEndpoint, { id: "aggregator" });
     await server.add(aggregator);
 
-    let volume;
-    const fullscreenSwitches = [];
-    for (const device of devices) {
-        if (device.type === "volume") {
-            volume = await addVolumeDevice(aggregator, device, setup);
-            continue;
+    let current = [];
+    const endpoints = new Map(); // device id -> its Matter endpoint
+
+    /**
+     * Makes the bridge hold exactly these devices. Devices that stay keep their place in Google
+     * Home. close() (not delete()) keeps a removed device's number, the same as removing its line
+     * and restarting, so putting it back later gives the same device again.
+     */
+    async function applyDevices(devices) {
+        for (const [id, endpoint] of endpoints) {
+            if (devices.some(device => device.id === id)) continue;
+            onOffDevices.delete(id);
+            endpoints.delete(id);
+            await endpoint.close();
         }
-        const endpoint = new Endpoint(OnOffPlugInUnitDevice.with(BridgedDeviceBasicInformationServer, CommandOnOffServer), {
-            id: device.id,
-            bridgedDeviceBasicInformation: bridgedInfo(device.name, device.id, setup),
-        });
-        await aggregator.add(endpoint);
-        onOffDevices.set(device.id, device);
-        if (followsMpcFullscreen(device)) fullscreenSwitches.push(endpoint);
+        for (const device of devices) {
+            const existing = endpoints.get(device.id);
+            if (existing) {
+                if (existing.state.bridgedDeviceBasicInformation.nodeLabel !== device.name) {
+                    await existing.set({ bridgedDeviceBasicInformation: { nodeLabel: device.name } });
+                }
+                if (device.type !== "volume") {
+                    const wasSwitch = onOffDevices.get(device.id)?.type === "switch";
+                    onOffDevices.set(device.id, device);
+                    // A switch that became a button must not stay on.
+                    if (wasSwitch && device.type === "button") await existing.set({ onOff: { onOff: false } });
+                }
+            } else if (device.type === "volume") {
+                endpoints.set(device.id, await addVolumeDevice(aggregator, device, setup));
+            } else {
+                const endpoint = new Endpoint(OnOffPlugInUnitDevice.with(BridgedDeviceBasicInformationServer, CommandOnOffServer), {
+                    id: device.id,
+                    bridgedDeviceBasicInformation: bridgedInfo(device.name, device.id, setup),
+                });
+                await aggregator.add(endpoint);
+                onOffDevices.set(device.id, device);
+                endpoints.set(device.id, endpoint);
+            }
+        }
+        current = devices;
     }
+    await applyDevices(firstDevices);
 
     // Keep Google Home up to date with changes made on the PC (keyboard, mouse, ...).
-    if (volume || fullscreenSwitches.length > 0) {
-        const timer = setInterval(() => {
-            syncFromWindows(volume, fullscreenSwitches).catch(error => log(`Could not read the PC state: ${error.message}`));
-        }, CHECK_EVERY_MS);
-        timer.unref(); // do not keep the program alive just for this
-    }
+    const toSync = () => ({
+        volume: endpoints.get(current.find(device => device.type === "volume")?.id),
+        fullscreenSwitches: current.filter(followsMpcFullscreen).map(device => endpoints.get(device.id)).filter(Boolean),
+    });
+    const timer = setInterval(() => {
+        const { volume, fullscreenSwitches } = toSync();
+        if (!volume && fullscreenSwitches.length === 0) return;
+        syncFromWindows(toSync).catch(error => log(`Could not read the PC state: ${error.message}`));
+    }, CHECK_EVERY_MS);
+    timer.unref(); // do not keep the program alive just for this
 
-    return server;
+    let applying = Promise.resolve();
+    return {
+        server,
+        devices: () => current,
+        apply: devices => {
+            const work = applying.then(() => applyDevices(devices));
+            applying = work.catch(() => {});
+            return work;
+        },
+        idle: () => applying,
+        run: runAction,
+        paired: () => server.state.commissioning.commissioned === true,
+        /** { qrPairingCode, manualPairingCode }: secrets, never log them. */
+        pairingCodes: () => server.state.commissioning.pairingCodes,
+    };
 }

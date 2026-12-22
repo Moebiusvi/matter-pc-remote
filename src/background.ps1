@@ -7,6 +7,7 @@
     npm run background      start now, in the background (no window)
     npm run stop            stop it (in the background or in a window)
     npm run status          is it running? is autostart on?
+    npm run settings        open the settings page in the browser (starts the program if needed)
     npm run reset-pairing   forget the Google Home pairing, to pair again with a new QR code
 
   Same as: powershell -NoProfile -ExecutionPolicy Bypass -File src\background.ps1 <command>
@@ -30,7 +31,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Command = $Command.ToLowerInvariant()
-$commands = @('autostart-on', 'autostart-off', 'start', 'stop', 'status', 'reset-pairing')
+$commands = @('autostart-on', 'autostart-off', 'start', 'stop', 'status', 'settings', 'reset-pairing')
 if ($Command -notin $commands) {
     Write-Output "Unknown command '$Command'. Use one of: $($commands -join ', ')."
     exit 2
@@ -276,6 +277,26 @@ function Invoke-Status {
     else { Write-Output "Autostart at log-in: on, but it points somewhere else: $value" }
 }
 
+# Opens the settings page. The running copy tells us its address, which holds a secret key.
+function Invoke-Settings {
+    if (-not (Send-Control 'status')) {
+        Invoke-Start
+        if ($script:failed) { return }
+    }
+    for ($i = 0; $i -lt 60 -and (Send-Control 'status') -like 'starting*'; $i++) { Start-Sleep -Milliseconds 500 }
+    $answer = Send-Control 'settings'
+    if ($answer -like 'http://127.0.0.1:*') {
+        Start-Process $answer
+        Write-Output 'Opened the settings page in your browser.'
+        return
+    }
+    if ($answer -like 'unknown command*') {
+        Write-Output 'The running copy is from before this update. Run "npm run stop", then "npm run settings" again.'
+    }
+    else { Write-Output "The settings page is not available. Look in $(Join-Path $LogDir 'homevoicepc.log')." }
+    $script:failed = $true
+}
+
 function Invoke-AutostartOn {
     Build-Starter
     $node = Get-NodePath
@@ -301,7 +322,7 @@ function Invoke-AutostartOff {
 function Invoke-ResetPairing {
     if (-not (Test-Path -LiteralPath $DataDir)) {
         Write-Output "There is no pairing data ($DataDir), so there is nothing to reset."
-        Write-Output 'Run "npm start": the window shows the QR code to pair with.'
+        Write-Output 'Run "npm run settings": the page shows the QR code to pair with.'
         return
     }
     Write-Output 'This forgets the pairing with Google Home, so you can pair again with a new QR code.'
@@ -345,9 +366,9 @@ function Invoke-ResetPairing {
     Write-Output '(You can delete that folder once the new pairing works. It holds the old pairing keys.)'
     Write-Output ''
     Write-Output 'Next:'
-    Write-Output '  1. npm start      a window opens with a new QR code'
+    Write-Output '  1. npm run settings      opens a page with a new QR code'
     Write-Output '  2. Google Home app: + > Device > Matter-enabled device, and scan the QR code'
-    Write-Output '  3. When the window says "paired": press Ctrl+C, then: npm run background'
+    Write-Output '  3. When it is connected, the page shows your commands. That is all.'
 }
 
 $script:failed = $false
@@ -358,6 +379,7 @@ try {
         'start' { Invoke-Start }
         'stop' { Invoke-Stop }
         'status' { Invoke-Status }
+        'settings' { Invoke-Settings }
         'reset-pairing' { Invoke-ResetPairing }
     }
 }
