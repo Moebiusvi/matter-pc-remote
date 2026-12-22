@@ -1,7 +1,9 @@
 # DEVICES FILE: the devices this PC shows in Google Home, and what each one does.
 #
-# On first start this file is copied to devices.txt. Edit devices.txt, not this file.
-# After a change: npm run stop, then npm run background (or npm start).
+# The easy way to change your devices is the settings page: npm run settings
+#
+# On first start this file is copied to devices.txt. To edit by hand, edit devices.txt, not this
+# file. After a change by hand: npm run stop, then npm run background (or npm start).
 # Lines starting with # are notes and are ignored.
 #
 # One line per device:

@@ -5,50 +5,49 @@
 Control your Windows PC by voice with a Google speaker.
 "Hey Google, turn off player" pauses your video.
 
-Free, no cloud service, no routines to type. The PC shows up in Google Home as
-a Matter device with one plug per command, and you choose the commands on a
-simple settings page.
+Free, with no extra account or subscription and no routines to make. The PC
+shows up in Google Home as a set of smart plugs, one per command, using the
+smart-home standard Matter. You choose the commands on a simple settings page.
+
+![The settings page: a list of commands with Try and Edit buttons](assets/settings-page.png)
 
 ## Status
 
 Hobby project, tested on one PC (Windows 11, MPC-BE, one Google speaker).
 
 - **Works with Google:** pairing, play / pause MPC, next / previous file in
-  MPC, volume, changing commands on the settings page.
-- **Works on the PC, not tried with Google:** fullscreen, key presses,
-  starting programs, background mode, reset-pairing, scanning the QR code
-  from the settings page.
+  MPC, volume, background mode, changing commands on the settings page.
+- **Works on the PC, not confirmed with Google:** fullscreen, key presses,
+  starting programs, reset-pairing, scanning the QR code from the settings
+  page.
 - **Not tested:** mute, next chapter, `media next / previous`, the default
   name "Player", autostart at a real log-in, Windows 10, MPC-HC.
 
 ## Setup
 
-You need Windows, [Node.js](https://nodejs.org) 20 or newer, a Google speaker
-on the same network, and the Google Home app.
+You need Windows, [Node.js](https://nodejs.org) 22.13 or newer (free, runs this
+program), a Google speaker on the same network, and the Google Home app.
 
 1. **Download:** Code > Download ZIP, unzip to a folder that stays put, open
    PowerShell in that folder.
-2. **Install:** `npm install`
-3. **Register (free, once):** on
+2. **Install:** `npm install`. If PowerShell says "running scripts is
+   disabled", type `npm.cmd` instead of `npm`, here and below.
+3. **Register (free, once):** Google only accepts home-made devices you have
+   registered. On
    [console.home.google.com](https://console.home.google.com/), with the same
    account as your Google Home app, create a project and add a Matter
-   integration: Vendor ID **0xFFF1** (Test VID), Product ID **0x8000**.
+   integration: Vendor ID **0xFFF1** (the Test VID), Product ID **0x8000**.
 4. **Start:** `npm run settings`. A page with a QR code opens in your browser.
    If the firewall asks, allow Node.js on private networks.
 5. **Pair:** Google Home app > + > Device > Matter-enabled device. Scan the QR
    code and accept the "uncertified device" warning.
-6. **Try:** "Hey Google, turn off player".
+6. **Try:** play something, then say "Hey Google, turn off player".
 7. **Start with Windows:** `npm run autostart-on`
-
-If PowerShell blocks `npm` ("running scripts is disabled"), type `npm.cmd`
-instead.
 
 ## Your commands
 
 `npm run settings` opens a page in your browser where you add, change, try and
 delete commands. Changes work right away. Only this PC can open the page.
-
-![The settings page: a list of commands with Try and Edit buttons](assets/settings-page.png)
 
 The commands are saved in `devices.txt`, which you can also edit by hand. One
 line per device:
@@ -98,8 +97,10 @@ PC sound     | volume
 
 - Anyone who can talk to your speaker can use these devices, including `run`
   commands.
-- Everything stays on your home network. The pairing keys are in
-  `%LOCALAPPDATA%\homevoicepc`.
+- Google handles your voice as usual, then sends the command to the PC over
+  your home network. This program itself uses no cloud service.
+- The pairing keys are in `%LOCALAPPDATA%\homevoicepc`. Keep that folder
+  private.
 - The PC must be on and logged in.
 - Built with [matter.js](https://github.com/project-chip/matter.js).
   License: [MIT](LICENSE).
